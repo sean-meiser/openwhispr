@@ -93,6 +93,39 @@ The list of models the desktop app offers lives in [`model-registry`](model-regi
 
 The commands above run the desktop application, which remains at the repository root. The Expo mobile application lives in [`openwhispr-mobile`](openwhispr-mobile/) with its own dependencies, lockfile, build configuration, and release process. See the [mobile README](openwhispr-mobile/README.md) for its setup instructions.
 
+## Riff integration (meeting import)
+
+When a meeting recording ends, OpenWhispr can file it straight into a [Riff](https://code.devsnc.com/sean-meiser/Riff) workspace: the Riff dev server writes a meeting doc (`Meetings/<date>_<title>.md`) containing your live notes and the transcript, then generates the AI summary itself.
+
+**Setup**
+
+1. Clone and start the Riff dev server (keep it running while you meet):
+
+   ```bash
+   git clone https://code.devsnc.com/sean-meiser/Riff
+   cd Riff/design
+   npm run dev   # listens on http://localhost:5173
+   ```
+
+2. Build and install OpenWhispr once (after that it lives in Applications — no terminal needed):
+
+   ```bash
+   git clone https://code.devsnc.com/sean-meiser/OpenWhispr-For-Riff
+   cd OpenWhispr-For-Riff
+   npm install
+   npm start          # once, to fetch the speech-model binaries
+   npm run build:mac:arm64   # Apple Silicon; npm run build:mac:x64 on Intel
+   # open dist/OpenWhispr-<version>-arm64.dmg and drag the app to Applications
+   ```
+
+3. Use it: join a call, accept OpenWhispr's meeting prompt, take notes in the meeting note, end the meeting. The notes + speaker-labelled transcript are POSTed to Riff automatically and the summary appears in the meeting doc.
+
+**Notes**
+
+- The export POSTs to `http://localhost:5173/__proto/meeting`, Riff's default port. If your Riff dev server runs on another port (`PORT=5174 npm run dev`), point OpenWhispr at it with `OPENWHISPR_RIFF_URL=http://localhost:5174/__proto/meeting` (env var, set when launching `npm start`; a packaged app uses the default).
+- If the Riff server isn't running when the meeting ends, the export is logged and dropped — the transcript stays in the OpenWhispr note.
+- A retried export is deduplicated by `sessionId`, so resending never creates a second meeting file.
+
 ## Documentation
 
 Visit **[docs.openwhispr.com](https://docs.openwhispr.com)** for:
