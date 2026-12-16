@@ -288,4 +288,6 @@ module.exports = {
   formatMd,
   parseNoteDate,
   normalizeSegmentTimestamps,
+  mergeSegments,
+  resolveSpeaker,
 };

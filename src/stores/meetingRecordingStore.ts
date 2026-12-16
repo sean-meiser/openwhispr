@@ -109,6 +109,11 @@ import {
 } from "../helpers/meetingRecordingSession";
 import { getMeetingNoteRecordingArgs } from "../helpers/meetingRecordingNote";
 import { persistFinalTranscriptAroundStop } from "../helpers/meetingTranscriptPersistence";
+import {
+  flushRiffMeetingExport,
+  markRiffExportDiarizing,
+  scheduleRiffMeetingExport,
+} from "../helpers/riffMeetingExport";
 
 export interface TranscriptSegment {
   id: string;
@@ -738,6 +743,8 @@ export function setNoteDiarizing(noteId: number, active: boolean): void {
       const next = { ...latest };
       delete next[key];
       useMeetingRecordingStore.setState({ diarizingNoteIds: next });
+      markRiffExportDiarizing(noteId, false);
+      flushRiffMeetingExport(noteId);
     }, DIARIZATION_SAFETY_TIMEOUT_MS);
     if (
       typeof timer === "object" &&
@@ -748,10 +755,13 @@ export function setNoteDiarizing(noteId: number, active: boolean): void {
       timer.unref();
     }
     diarizationTimeoutsByNoteId.set(key, timer);
+    markRiffExportDiarizing(noteId, true);
   } else if (current[key]) {
     const next = { ...current };
     delete next[key];
     useMeetingRecordingStore.setState({ diarizingNoteIds: next });
+    markRiffExportDiarizing(noteId, false);
+    flushRiffMeetingExport(noteId);
   }
 }
 
@@ -3440,7 +3450,8 @@ export async function stopRecording(
       // Persist here, not in a notes-view effect: an auto-end stop can fire while
       // that view is unmounted, and any view-scoped saver dies with it. (Delayed
       // diarization results are persisted by the module-level listener below.)
-      const { recordingNoteId, segments: finalSegments } = useMeetingRecordingStore.getState();
+      const { recordingNoteId, segments: finalSegments, recordingStartedAt } =
+        useMeetingRecordingStore.getState();
       let stopTranscript = "";
       let stopWriteFailed = false;
       // The segments once main has answered, including the lines it sent during the stop.
@@ -3563,6 +3574,15 @@ export async function stopRecording(
       const latestSegments = useMeetingRecordingStore.getState().segments;
       if (!stopTranscript && latestSegments !== settledSegments && latestSegments.length > 0) {
         await persistTranscript(serializeTranscriptSegments(latestSegments));
+      }
+
+      if (recordingNoteId != null && !stopWriteFailed) {
+        scheduleRiffMeetingExport({
+          noteId: recordingNoteId,
+          sessionId: `ow-${sessionId ?? `note-${recordingNoteId}`}`,
+          startedAt: new Date(recordingStartedAt ?? Date.now()).toISOString(),
+          endedAt: new Date().toISOString(),
+        });
       }
 
       if (

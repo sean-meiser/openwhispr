@@ -68,6 +68,7 @@ const {
 } = require("./authSessionUrl");
 const affiliateLinks = require("./affiliateLinks");
 const { createNoteFilesSync } = require("./noteFilesSync");
+const { exportMeetingToRiff } = require("./riffMeetingExport");
 const { registerProductHelpIpc, remoteHelpPolicyState } = require("./productHelp");
 const { captureAuthFence, createCloudApiRequestHandler } = require("./cloudApiRequest");
 const { MetaActivation } = require("./metaActivation");
@@ -4030,6 +4031,10 @@ class IPCHandlers {
 
     ipcMain.handle("db-get-note", async (event, id) => {
       return this.databaseManager.getNote(id);
+    });
+
+    ipcMain.handle("riff-export-meeting", async (_event, payload) => {
+      return exportMeetingToRiff(this.databaseManager, payload);
     });
 
     ipcMain.handle("db-get-notes", async (event, noteType, limit, folderId, spaceId, spaceIds) => {

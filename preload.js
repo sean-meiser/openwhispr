@@ -309,6 +309,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
       writeGuard
     ),
   getNote: (id) => ipcRenderer.invoke("db-get-note", id),
+  riffExportMeeting: (payload) => ipcRenderer.invoke("riff-export-meeting", payload),
   getNotes: (noteType, limit, folderId, spaceId, spaceIds) =>
     ipcRenderer.invoke("db-get-notes", noteType, limit, folderId, spaceId, spaceIds),
   getSpaceNotes: (spaceId, limit) => ipcRenderer.invoke("db-get-space-notes", spaceId, limit),

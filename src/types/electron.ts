@@ -2363,6 +2363,12 @@ declare global {
         writeGuard?: NoteWriteGuard
       ) => Promise<{ success: boolean; note?: NoteItem; error?: string }>;
       getNote: (id: number) => Promise<NoteItem | null>;
+      riffExportMeeting?: (payload: {
+        noteId: number;
+        sessionId: string;
+        startedAt: string;
+        endedAt: string;
+      }) => Promise<{ success: boolean; path?: string; error?: string }>;
       getNotes: (
         noteType?: string | null,
         limit?: number,
