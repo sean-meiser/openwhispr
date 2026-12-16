@@ -113,7 +113,7 @@ import {
   flushRiffMeetingExport,
   markRiffExportDiarizing,
   scheduleRiffMeetingExport,
-} from "../helpers/riffMeetingExport";
+} from "../helpers/riffMeetingExportClient";
 
 export interface TranscriptSegment {
   id: string;
