@@ -9,12 +9,18 @@ function deriveDetectorPreferences({
   notifyMeetingDetection,
   meetingProcessDetection,
   meetingRecordingEnabled = true,
+  zoomAutoRecording = false,
 }) {
+  const zoomAutomatic = meetingRecordingEnabled && zoomAutoRecording === true;
   const audioDetection =
-    meetingRecordingEnabled && notificationsEnabled === true && notifyMeetingDetection === true;
+    meetingRecordingEnabled &&
+    !zoomAutomatic &&
+    notificationsEnabled === true &&
+    notifyMeetingDetection === true;
   return {
     audioDetection,
     processDetection: audioDetection && meetingProcessDetection === true,
+    ...(zoomAutomatic ? { zoomAutoRecording: true } : {}),
   };
 }
 

@@ -26,6 +26,27 @@ test("detector preferences derive from the notification toggles", () => {
   }
 });
 
+test("Zoom automation replaces generic mic prompts and is independent of notification switches", () => {
+  for (const notificationsEnabled of [false, true]) {
+    assert.deepEqual(
+      deriveDetectorPreferences({
+        zoomAutoRecording: true,
+        notificationsEnabled,
+        notifyMeetingDetection: true,
+        meetingProcessDetection: true,
+      }),
+      { audioDetection: false, processDetection: false, zoomAutoRecording: true }
+    );
+  }
+  assert.deepEqual(
+    deriveDetectorPreferences({
+      zoomAutoRecording: true,
+      meetingRecordingEnabled: false,
+    }),
+    { audioDetection: false, processDetection: false }
+  );
+});
+
 test("the derived values are plain booleans even for missing inputs", () => {
   assert.deepEqual(deriveDetectorPreferences({}), {
     audioDetection: false,

@@ -22,6 +22,7 @@ import Foundation
 enum Mode {
     case capabilities
     case probe
+    case callState
     case post
 }
 
@@ -143,6 +144,8 @@ func parseArgs() -> Options {
         switch arg {
         case "--probe":
             mode = .probe
+        case "--call-state":
+            mode = .callState
         case "--post":
             mode = .post
         case "--stdin-json":
@@ -1184,11 +1187,39 @@ guard let client = options.client else {
 }
 
 if !AXIsProcessTrusted() {
-    if options.mode == .probe {
+    if options.mode == .probe || options.mode == .callState {
         emitProbe(client: client, state: "permission_denied", windowCount: 0)
     } else {
         emitFallback(client: client, reason: "permission_denied")
     }
+}
+
+if options.mode == .callState {
+    guard client == .zoom else { emitProbe(client: client, state: "unknown") }
+    let targets = findRunningTargets(for: client)
+    var joinedCount = 0
+    var uncertain = false
+    let idleTitles: Set<String> = ["zoom", "zoom workplace", "zoom.us", "settings", "preferences", "sign in"]
+    for target in targets {
+        AXUIElementSetMessagingTimeout(target.axApp, 1.0)
+        AXUIElementSetAttributeValue(target.axApp, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+        var value: CFTypeRef?
+        let result = AXUIElementCopyAttributeValue(target.axApp, kAXWindowsAttribute as CFString, &value)
+        guard result == .success, let windows = value as? [AXUIElement] else {
+            uncertain = true
+            continue
+        }
+        for window in windows {
+            let title = axString(window, kAXTitleAttribute)
+            let nodes = collectNodes(from: window)
+            if classifyZoomWindow(title, nodes: nodes) == .joined {
+                joinedCount += 1
+            } else if !idleTitles.contains(normalizeText(title)) || nodes.isEmpty {
+                uncertain = true
+            }
+        }
+    }
+    emitProbe(client: client, state: joinedCount == 1 ? "joined" : (joinedCount > 1 || uncertain ? "unknown" : "not_in_meeting"), windowCount: joinedCount)
 }
 
 let stdinPayload = (options.stdinJson || options.mode == .post)

@@ -634,6 +634,7 @@ const BOOLEAN_SETTINGS = new Set([
   "chatAgentDisableThinking",
   "notificationsEnabled",
   "notifyMeetingDetection",
+  "zoomAutoRecording",
   "notifyCalendarReminders",
   "autoUpdatesEnabled",
   "gcalPrimaryOnly",
@@ -1312,6 +1313,7 @@ export interface SettingsState
   mcalConnected: boolean;
   notificationsEnabled: boolean;
   notifyMeetingDetection: boolean;
+  zoomAutoRecording: boolean;
   notifyCalendarReminders: boolean;
   meetingDetectionIgnoredApps: MeetingDetectionApp[];
   autoUpdatesEnabled: boolean;
@@ -1665,6 +1667,7 @@ export interface SettingsState
   setMcalAccounts: (accounts: MicrosoftCalendarAccount[]) => void;
   setNotificationsEnabled: (value: boolean) => void;
   setNotifyMeetingDetection: (value: boolean) => void;
+  setZoomAutoRecording: (value: boolean) => void;
   setNotifyCalendarReminders: (value: boolean) => void;
   setMeetingDetectionIgnoredApps: (apps: MeetingDetectionApp[]) => void;
   setAutoUpdatesEnabled: (enabled: boolean) => void;
@@ -2143,6 +2146,7 @@ export const useSettingsStore = create<SettingsState>()((set, get) => ({
   startMinimized: readBoolean("startMinimized", false),
   notificationsEnabled: readBoolean("notificationsEnabled", true),
   notifyMeetingDetection: readBoolean("notifyMeetingDetection", true),
+  zoomAutoRecording: readBoolean("zoomAutoRecording", false),
   notifyCalendarReminders: readBoolean("notifyCalendarReminders", true),
   meetingDetectionIgnoredApps: parseIgnoredApps(readString("meetingDetectionIgnoredApps", "[]")),
   autoUpdatesEnabled: readBoolean("autoUpdatesEnabled", true),
@@ -2980,6 +2984,7 @@ export const useSettingsStore = create<SettingsState>()((set, get) => ({
   },
   setNotificationsEnabled: createNotificationPreferenceSetter("notificationsEnabled"),
   setNotifyMeetingDetection: createNotificationPreferenceSetter("notifyMeetingDetection"),
+  setZoomAutoRecording: createNotificationPreferenceSetter("zoomAutoRecording"),
   setNotifyCalendarReminders: createNotificationPreferenceSetter("notifyCalendarReminders"),
   setMeetingDetectionIgnoredApps: (apps: MeetingDetectionApp[]) => {
     if (isBrowser) localStorage.setItem("meetingDetectionIgnoredApps", JSON.stringify(apps));
@@ -4553,6 +4558,7 @@ export async function initializeSettings(): Promise<void> {
       await window.electronAPI.syncNotificationPreferences?.({
         notificationsEnabled: state.notificationsEnabled,
         notifyMeetingDetection: state.notifyMeetingDetection,
+        zoomAutoRecording: state.zoomAutoRecording,
         notifyCalendarReminders: state.notifyCalendarReminders,
         meetingProcessDetection: state.meetingProcessDetection,
         meetingDetectionIgnoredApps: state.meetingDetectionIgnoredApps,

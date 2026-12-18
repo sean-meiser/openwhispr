@@ -4729,6 +4729,7 @@ declare global {
         prefs: Partial<{
           notificationsEnabled: boolean;
           notifyMeetingDetection: boolean;
+          zoomAutoRecording: boolean;
           notifyCalendarReminders: boolean;
           meetingProcessDetection: boolean;
           meetingDetectionIgnoredApps: MeetingDetectionApp[];

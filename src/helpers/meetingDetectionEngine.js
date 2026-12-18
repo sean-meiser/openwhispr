@@ -15,6 +15,7 @@ const { createMeetingAudioActivityMonitor } = require("./meetingAudioActivityMon
 const { broadcastToWindows } = require("./windowBroadcast");
 const { isIgnorableCaptureApp } = require("./meetingCaptureApps");
 const { mobileGoogleEventId } = require("./calendarNoteLink");
+const createZoomAutoRecording = require("./zoomAutoRecording");
 
 const IMMINENT_THRESHOLD_MS = 5 * 60 * 1000;
 const AUTO_END_TICK_MS = 1000;
@@ -49,6 +50,7 @@ class MeetingDetectionEngine {
     {
       createAutoEndController = createMeetingAutoEndController,
       createAudioActivityMonitor = createMeetingAudioActivityMonitor,
+      createZoomMonitor = createZoomAutoRecording,
       now = Date.now,
       setInterval = global.setInterval,
       clearInterval = global.clearInterval,
@@ -92,7 +94,80 @@ class MeetingDetectionEngine {
       now,
       onStop: (sessionId, reason) => this._requestRecordingStop(sessionId, reason),
     });
+    this._zoomAutomaticNoteId = null;
+    this._zoomCallEnded = false;
+    this._zoomStartGeneration = 0;
+    this._zoomMonitor = createZoomMonitor({
+      now,
+      setInterval,
+      clearInterval,
+      onStart: () => this._startAutomaticZoomMeeting(),
+      onEnd: () => {
+        this._zoomCallEnded = true;
+        const session = this._recordingSession;
+        if (session?.zoomAutomatic)
+          this._requestRecordingStop(session.sessionId, "zoom-call-ended");
+        else if (!session && this._zoomAutomaticNoteId != null) this._meetingModeActive = false;
+      },
+    });
     this._bindListeners();
+  }
+
+  async _startAutomaticZoomMeeting() {
+    if (!this.preferences.zoomAutoRecording || this._isMeetingRecordingDisabled()) return false;
+    if (
+      this._userRecording ||
+      this._recordingSession ||
+      this._meetingModeActive ||
+      this._postRecordingCooldown
+    )
+      return false;
+    const generation = this._zoomStartGeneration;
+    const refusal = await this._meetingStartRefusal("prompt");
+    if (generation !== this._zoomStartGeneration || !this.preferences.zoomAutoRecording)
+      return false;
+    if (
+      refusal ||
+      this._isManualTranscriptionStart() ||
+      meetingAttendeeVerdict(null, this.windowManager.getMeetingAttendeePolicy?.()) !== "allow"
+    )
+      return true;
+    if (this._userRecording || this._recordingSession || this._meetingModeActive) return false;
+    const event = placeholderEvent("__detected__");
+    event.summary = "Zoom meeting";
+    const note = this.databaseManager.saveNote(event.summary, "", "meeting")?.note;
+    if (!note?.id) return true;
+    this._zoomAutomaticNoteId = note.id;
+    this._zoomCallEnded = false;
+    this._meetingModeActive = true;
+    broadcastToWindows("note-added", note);
+    const noteSessionId = this._beginMeetingNoteSession(null);
+    const navigation = await this.windowManager
+      .queueMeetingNoteNavigation(
+        {
+          noteId: note.id,
+          noteSessionId,
+          spaceId: note.space_id,
+          folderId: note.folder_id ?? null,
+          event,
+          trigger: "manual",
+          startSource: "prompt",
+        },
+        { activate: false }
+      )
+      .catch((error) => {
+        debugLogger.error(
+          "Automatic Zoom recording navigation failed",
+          { error: error.message },
+          "meeting"
+        );
+        return { success: false };
+      });
+    if (navigation?.success === false && this._zoomAutomaticNoteId === note.id) {
+      this.abandonMeetingNote(noteSessionId);
+      this._zoomAutomaticNoteId = null;
+    }
+    return true;
   }
 
   _bindListeners() {
@@ -177,6 +252,7 @@ class MeetingDetectionEngine {
   _isAutoEndWanted() {
     return (
       this._recordingSession?.autoEndEligible === true &&
+      !this._recordingSession.zoomAutomatic &&
       this._recordingSession.systemAudioAvailable === true
     );
   }
@@ -276,6 +352,7 @@ class MeetingDetectionEngine {
     this._recordingSession = {
       sessionId,
       autoEndEligible: autoEndEligible === true,
+      zoomAutomatic: noteId != null && noteId === this._zoomAutomaticNoteId,
       micMuted: false,
       ownerWebContents,
       systemAudioAvailable: systemAudioAvailable === true,
@@ -286,6 +363,9 @@ class MeetingDetectionEngine {
       calendarEventId,
     };
     this._syncMeetingProcessDetector();
+    if (this._recordingSession.zoomAutomatic && this._zoomCallEnded) {
+      this._requestRecordingStop(sessionId, "zoom-call-ended");
+    }
 
     if (!this._isAutoEndWanted()) {
       this._syncAudioActivityDetector();
@@ -363,6 +443,13 @@ class MeetingDetectionEngine {
       "meeting"
     );
     this._recordingSession = null;
+    if (session.zoomAutomatic) {
+      this._zoomAutomaticNoteId = null;
+      this._zoomCallEnded = false;
+      this._zoomMonitor.setEnabled(
+        this.preferences.zoomAutoRecording === true && !this._isMeetingRecordingDisabled()
+      );
+    }
     // Meeting mode was entered when the note was created; the recording it led
     // to is over, so the next call (or the next meeting's reminder) must prompt
     // again. Only the narrow layout's "Back to notes" button cleared it before,
@@ -423,6 +510,7 @@ class MeetingDetectionEngine {
   // Policy lookups and prompts waiting for dictation can outlive the
   // account. Release undelivered reminders so they can fire on return.
   retireNotificationScope(loadingDetection) {
+    this._zoomStartGeneration += 1;
     this._cancelReminder(loadingDetection?.data);
     for (const data of this._pendingReminders) this._cancelReminder(data);
     for (const { data } of this._notificationQueue) this._cancelReminder(data);
@@ -433,6 +521,7 @@ class MeetingDetectionEngine {
 
   _handleDetection(source, key, data) {
     const detectionId = `${source}:${key}`;
+    if (source === "audio" && this.preferences.zoomAutoRecording) return;
 
     if (this._isMeetingRecordingDisabled()) {
       debugLogger.info(
@@ -526,6 +615,10 @@ class MeetingDetectionEngine {
   }
 
   _showPrompt(detectionId, source, key, data) {
+    if (source === "audio" && this.preferences.zoomAutoRecording) {
+      this.activeDetections.delete(detectionId);
+      return;
+    }
     const calendarEvent = data?.event ?? this._findCalendarEvent();
     const event = calendarEvent ?? placeholderEvent("__detected__");
     const attendeeRefusal = this._attendeeRefusal(calendarEvent, calendarEvent?.id);
@@ -1106,6 +1199,13 @@ class MeetingDetectionEngine {
       this.preferences.audioDetection = prefs.audioDetection;
     }
 
+    this._zoomStartGeneration += 1;
+    if (prefs?.zoomAutoRecording === true) this.preferences.zoomAutoRecording = true;
+    else delete this.preferences.zoomAutoRecording;
+    this._zoomMonitor.setEnabled(
+      !this._isMeetingRecordingDisabled() &&
+        (this.preferences.zoomAutoRecording || this._zoomAutomaticNoteId != null)
+    );
     this._syncMeetingProcessDetector();
     this._syncAudioActivityDetector();
   }
@@ -1122,6 +1222,8 @@ class MeetingDetectionEngine {
 
   stop() {
     debugLogger.info("Meeting detection engine stopped", {}, "meeting");
+    this._zoomMonitor.stop();
+    this._zoomAutomaticNoteId = null;
     this._deactivateAutoEnd();
     this._clearMeetingNoteSession();
     this._recordingSession = null;

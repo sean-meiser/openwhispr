@@ -2930,6 +2930,8 @@
         "description": "Choisissez les notifications qu'OpenWhispr peut afficher",
         "disableAll": "Désactiver toutes les notifications",
         "disableAllDescription": "Tout couper sauf les messages d'erreur",
+        "zoomAutoRecording": "Enregistrer automatiquement les réunions Zoom",
+        "zoomAutoRecordingDescription": "Enregistrer les appels Zoom confirmés sans confirmation, même avec le micro coupé. Arrêter après deux vérifications confirmant la fermeture de la fenêtre de réunion (environ 6 secondes). Les autres apps ne déclenchent ni enregistrement ni invitation. Accès Accessibilité requis ; en cas de détection incertaine, l’enregistrement continue jusqu’à l’arrêt manuel. Indépendant des notifications ; les règles d’enregistrement restent applicables.",
         "meetingDetection": "Détection de réunion",
         "meetingDetectionDescription": "Prévenir quand une réunion est détectée pour lancer l'enregistrement",
         "ignoredApps": "Apps ignorées",

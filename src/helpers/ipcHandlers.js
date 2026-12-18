@@ -21017,12 +21017,16 @@ class IPCHandlers {
       "notificationsEnabled",
       "notifyMeetingDetection",
       "notifyCalendarReminders",
+      "zoomAutoRecording",
     ]);
 
     this._syncMeetingDetectorPolicy = () => {
       this.meetingDetectionEngine?.setPreferences(
         deriveDetectorPreferences({
           ...this.windowManager.notificationPrefs,
+          zoomAutoRecording:
+            process.platform === "darwin" &&
+            this.windowManager.notificationPrefs.zoomAutoRecording === true,
           meetingProcessDetection: this.meetingProcessDetection,
           meetingRecordingEnabled: !this._audioFeaturePolicy.failure("meeting"),
         })

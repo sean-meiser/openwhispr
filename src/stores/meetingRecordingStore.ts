@@ -3450,8 +3450,11 @@ export async function stopRecording(
       // Persist here, not in a notes-view effect: an auto-end stop can fire while
       // that view is unmounted, and any view-scoped saver dies with it. (Delayed
       // diarization results are persisted by the module-level listener below.)
-      const { recordingNoteId, segments: finalSegments, recordingStartedAt } =
-        useMeetingRecordingStore.getState();
+      const {
+        recordingNoteId,
+        segments: finalSegments,
+        recordingStartedAt,
+      } = useMeetingRecordingStore.getState();
       let stopTranscript = "";
       let stopWriteFailed = false;
       // The segments once main has answered, including the lines it sent during the stop.

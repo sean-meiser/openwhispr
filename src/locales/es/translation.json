@@ -2204,6 +2204,8 @@
         "description": "Controla qué notificaciones puede mostrar OpenWhispr",
         "disableAll": "Desactivar todas las notificaciones",
         "disableAllDescription": "Silenciar todo excepto los mensajes de error",
+        "zoomAutoRecording": "Grabar automáticamente reuniones de Zoom",
+        "zoomAutoRecordingDescription": "Grabar llamadas de Zoom confirmadas sin preguntar, incluso con el micrófono silenciado. Detener tras dos comprobaciones que confirmen el cierre de la ventana de reunión (unos 6 segundos). Otras apps no activan grabaciones ni avisos. Requiere acceso de Accesibilidad; si la detección es incierta, la grabación continúa hasta detenerla manualmente. Independiente de las notificaciones; se siguen aplicando las políticas de grabación.",
         "meetingDetection": "Detección de reuniones",
         "meetingDetectionDescription": "Notificar cuando se detecta una reunión para iniciar la grabación",
         "ignoredApps": "Apps ignoradas",

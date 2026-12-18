@@ -110,7 +110,7 @@ class FakeMeetingProcessDetector extends EventEmitter {
   }
 }
 
-function createEngine(windowManagerOverrides = {}) {
+function createEngine(windowManagerOverrides = {}, engineOptions = {}) {
   const clock = createClock();
   const audioActivityDetector = new FakeAudioActivityDetector();
   const meetingProcessDetector = new FakeMeetingProcessDetector();
@@ -130,6 +130,7 @@ function createEngine(windowManagerOverrides = {}) {
       now: clock.now,
       setInterval: clock.setInterval,
       clearInterval: clock.clearInterval,
+      ...engineOptions,
     }
   );
 
@@ -660,4 +661,150 @@ test("a stale end request is refused and leaves the replacement session recordin
     },
   ]);
   harness.engine.stop();
+});
+
+function createZoomEngine(windowOverrides = {}) {
+  let callbacks;
+  const navigations = [];
+  const h = createEngine(
+    {
+      queueMeetingNoteNavigation: async (...args) => {
+        navigations.push(args);
+        return { success: true };
+      },
+      ...windowOverrides,
+    },
+    {
+      createZoomMonitor: (options) => {
+        callbacks = options;
+        return { setEnabled() {}, stop() {} };
+      },
+    }
+  );
+  h.engine.databaseManager = {
+    saveNote: () => ({ note: { id: 42, space_id: 3, folder_id: 7 } }),
+    getNote: () => ({ id: 42 }),
+  };
+  h.engine.setPreferences({ zoomAutoRecording: true, audioDetection: false });
+  return { ...h, callbacks, navigations };
+}
+
+test("Zoom automatic starts use the recording pipeline without a prompt or focus change", async () => {
+  const h = createZoomEngine();
+  assert.equal(await h.callbacks.onStart(), true);
+  assert.equal(h.shownNotifications.length, 0);
+  assert.equal(h.navigations.length, 1);
+  assert.equal(h.navigations[0][0].noteId, 42);
+  assert.equal(h.navigations[0][0].startSource, "prompt");
+  assert.deepEqual(h.navigations[0][1], { activate: false });
+  h.engine.stop();
+});
+
+test("Zoom recordings ignore mic release, prolonged silence, and other apps exiting", async () => {
+  const h = createZoomEngine();
+  await h.callbacks.onStart();
+  const messages = [];
+  await h.engine.beginRecordingSession({
+    sessionId: "zoom-1",
+    noteId: 42,
+    autoEndEligible: true,
+    ownerWebContents: h.owner(messages),
+    systemAudioAvailable: true,
+  });
+  h.clock.advance(OWNERSHIP_MIN_ACTIVE_MS);
+  h.micState(true, false);
+  h.meetingProcessDetector.endProcess("teams");
+  h.clock.advance(SILENCE_WINDOW_MS * 3);
+  assert.deepEqual(messages, []);
+  h.callbacks.onEnd();
+  assert.deepEqual(messages, [
+    {
+      channel: "meeting-auto-end-requested",
+      payload: { sessionId: "zoom-1", reason: "zoom-call-ended" },
+    },
+  ]);
+  h.engine.stop();
+});
+
+test("Zoom ending cannot stop a different manual recording", async () => {
+  const h = createZoomEngine();
+  const messages = [];
+  await h.engine.beginRecordingSession({
+    sessionId: "manual",
+    noteId: 99,
+    autoEndEligible: false,
+    ownerWebContents: h.owner(messages),
+  });
+  assert.equal(await h.callbacks.onStart(), false);
+  h.callbacks.onEnd();
+  assert.deepEqual(messages, []);
+  h.engine.stop();
+});
+
+test("a Zoom call ending during startup stops only its eventual recording", async () => {
+  const h = createZoomEngine();
+  await h.callbacks.onStart();
+  h.callbacks.onEnd();
+  const messages = [];
+  await h.engine.beginRecordingSession({
+    sessionId: "late",
+    noteId: 42,
+    autoEndEligible: true,
+    ownerWebContents: h.owner(messages),
+    systemAudioAvailable: false,
+  });
+  assert.equal(messages[0].payload.reason, "zoom-call-ended");
+  h.engine.stop();
+});
+
+test("automatic Zoom mode respects manual transcription and attendee policies", async () => {
+  for (const policy of [{ transcriptionStart: "manual" }, { externalAttendees: "blocked" }]) {
+    const h = createZoomEngine({ getMeetingAttendeePolicy: () => policy });
+    await h.callbacks.onStart();
+    assert.equal(h.navigations.length, 0);
+    h.engine.stop();
+  }
+});
+
+test("manually restarting the note after Stop does not inherit Zoom's ended call", async () => {
+  const h = createZoomEngine();
+  await h.callbacks.onStart();
+  const messages = [];
+  await h.engine.beginRecordingSession({
+    sessionId: "auto",
+    noteId: 42,
+    autoEndEligible: true,
+    ownerWebContents: h.owner(messages),
+  });
+  h.engine.endRecordingSession("auto");
+  h.callbacks.onEnd();
+  await h.engine.beginRecordingSession({
+    sessionId: "manual",
+    noteId: 42,
+    autoEndEligible: false,
+    ownerWebContents: h.owner(messages),
+  });
+  assert.deepEqual(messages, []);
+  h.engine.stop();
+});
+
+test("failed automatic navigation releases meeting mode without retrying into duplicate notes", async () => {
+  const h = createZoomEngine({
+    queueMeetingNoteNavigation: async () => {
+      throw new Error("closed");
+    },
+  });
+  assert.equal(await h.callbacks.onStart(), true);
+  assert.equal(h.engine._meetingModeActive, false);
+  assert.equal(h.engine._zoomAutomaticNoteId, null);
+  h.engine.stop();
+});
+
+test("other apps' microphone activity never prompts in Zoom automatic mode", () => {
+  const h = createZoomEngine();
+  h.audioActivityDetector.emit("sustained-audio-detected", {
+    apps: [{ id: "claude", name: "Claude" }],
+  });
+  assert.deepEqual(h.shownNotifications, []);
+  h.engine.stop();
 });

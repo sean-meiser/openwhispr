@@ -2152,6 +2152,8 @@
         "description": "OpenWhispr が表示できる通知を設定します",
         "disableAll": "すべての通知を無効にする",
         "disableAllDescription": "エラーメッセージ以外をすべて消音にする",
+        "zoomAutoRecording": "Zoom 会議を自動録音",
+        "zoomAutoRecordingDescription": "確認できた Zoom 通話を確認なしで録音します。ミュート中も継続し、会議ウィンドウが閉じたことを2回確認して停止します（約6秒）。他のアプリでは録音や会議通知は起動しません。アクセシビリティ権限が必要です。検出が不確かな場合は手動で停止するまで録音を続けます。通知設定とは独立しており、録音ポリシーは引き続き適用されます。",
         "meetingDetection": "会議の検出",
         "meetingDetectionDescription": "会議が検出されたときに通知して録音を開始できるようにする",
         "ignoredApps": "無視するアプリ",

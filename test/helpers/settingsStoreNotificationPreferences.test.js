@@ -52,6 +52,7 @@ test("startup syncs the full saved notification snapshot once", async (t) => {
     {
       notificationsEnabled: false,
       notifyMeetingDetection: true,
+      zoomAutoRecording: false,
       notifyCalendarReminders: false,
       meetingProcessDetection: false,
       meetingDetectionIgnoredApps: [{ id: "orca.exe", name: "Orca" }],
@@ -74,18 +75,21 @@ test("a changed preference is sent by the window that changed it, not by one mir
   state.setNotifyMeetingDetection(false);
   state.setNotifyCalendarReminders(false);
   state.setMeetingProcessDetection(false);
+  state.setZoomAutoRecording(true);
+  assert.equal(storage.getItem("zoomAutoRecording"), "true");
   assert.deepEqual(sent, [
     { notificationsEnabled: false },
     { notifyMeetingDetection: false },
     { notifyCalendarReminders: false },
     { meetingProcessDetection: false },
+    { zoomAutoRecording: true },
   ]);
 
   storageListeners.forEach((listener) =>
     listener({ key: "notificationsEnabled", newValue: "true", storageArea: storage })
   );
   assert.equal(useSettingsStore.getState().notificationsEnabled, true);
-  assert.equal(sent.length, 4);
+  assert.equal(sent.length, 5);
 });
 
 test("apps ignored from another window arrive as a list", async (t) => {

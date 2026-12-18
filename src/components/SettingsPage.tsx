@@ -906,6 +906,8 @@ export default function SettingsPage({
     setNotificationsEnabled,
     notifyMeetingDetection,
     setNotifyMeetingDetection,
+    zoomAutoRecording,
+    setZoomAutoRecording,
     notifyCalendarReminders,
     setNotifyCalendarReminders,
     audioCuesEnabled,
@@ -957,6 +959,8 @@ export default function SettingsPage({
       setNotificationsEnabled: settings.setNotificationsEnabled,
       notifyMeetingDetection: settings.notifyMeetingDetection,
       setNotifyMeetingDetection: settings.setNotifyMeetingDetection,
+      zoomAutoRecording: settings.zoomAutoRecording,
+      setZoomAutoRecording: settings.setZoomAutoRecording,
       notifyCalendarReminders: settings.notifyCalendarReminders,
       setNotifyCalendarReminders: settings.setNotifyCalendarReminders,
       audioCuesEnabled: settings.audioCuesEnabled,
@@ -2256,12 +2260,32 @@ export default function SettingsPage({
                   >
                     <Toggle
                       ariaLabel={t("settingsPage.general.notifications.meetingDetection")}
-                      checked={notifyMeetingDetection}
+                      checked={
+                        notifyMeetingDetection && !(platform === "darwin" && zoomAutoRecording)
+                      }
                       onChange={setNotifyMeetingDetection}
-                      disabled={!notificationsEnabled}
+                      disabled={
+                        !notificationsEnabled || (platform === "darwin" && zoomAutoRecording)
+                      }
                     />
                   </SettingsRow>
                 </SettingsPanelRow>
+                {platform === "darwin" && (
+                  <SettingsPanelRow>
+                    <SettingsRow
+                      label={t("settingsPage.general.notifications.zoomAutoRecording")}
+                      description={t(
+                        "settingsPage.general.notifications.zoomAutoRecordingDescription"
+                      )}
+                    >
+                      <Toggle
+                        ariaLabel={t("settingsPage.general.notifications.zoomAutoRecording")}
+                        checked={zoomAutoRecording}
+                        onChange={setZoomAutoRecording}
+                      />
+                    </SettingsRow>
+                  </SettingsPanelRow>
+                )}
                 {meetingDetectionIgnoredApps.length > 0 && (
                   // Dimmed like the toggles above while detection is off, but
                   // Stop ignoring stays usable so the list can still be tidied.

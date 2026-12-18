@@ -39,7 +39,10 @@ function formatTranscript(note) {
   const merged = mergeSegments(normalizeSegmentTimestamps(segments, note));
   return merged
     .filter((seg) => typeof seg.text === "string" && seg.text.trim())
-    .map((seg) => `**${resolveSpeaker(seg, {})}** (${formatTimestamp(seg.timestamp)}): ${seg.text.trim()}`)
+    .map(
+      (seg) =>
+        `**${resolveSpeaker(seg, {})}** (${formatTimestamp(seg.timestamp)}): ${seg.text.trim()}`
+    )
     .join("\n\n");
 }
 
@@ -47,7 +50,8 @@ async function exportMeetingToRiff(databaseManager, payload) {
   const noteId = Number(payload?.noteId);
   if (!Number.isInteger(noteId) || noteId <= 0) return { success: false, error: "Invalid noteId" };
   const sessionId = String(payload?.sessionId || "");
-  if (!/^[A-Za-z0-9_-]{1,80}$/.test(sessionId)) return { success: false, error: "Invalid sessionId" };
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(sessionId))
+    return { success: false, error: "Invalid sessionId" };
   const startedAt = Date.parse(payload?.startedAt);
   const endedAt = Date.parse(payload?.endedAt);
   if (Number.isNaN(startedAt) || Number.isNaN(endedAt)) {
@@ -75,7 +79,10 @@ async function exportMeetingToRiff(databaseManager, payload) {
     });
     const text = await response.text();
     if (!response.ok) {
-      debugLogger.error(`Riff meeting export failed (${response.status})`, { noteId, body: text.slice(0, 300) });
+      debugLogger.error(`Riff meeting export failed (${response.status})`, {
+        noteId,
+        body: text.slice(0, 300),
+      });
       return { success: false, error: `Riff answered ${response.status}` };
     }
     debugLogger.info("Meeting exported to Riff", { noteId, path: text });

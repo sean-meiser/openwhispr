@@ -2924,6 +2924,8 @@
         "description": "Legen Sie fest, welche Benachrichtigungen OpenWhispr anzeigen darf",
         "disableAll": "Alle Benachrichtigungen deaktivieren",
         "disableAllDescription": "Alles stummschalten außer Fehlermeldungen",
+        "zoomAutoRecording": "Zoom-Meetings automatisch aufnehmen",
+        "zoomAutoRecordingDescription": "Bestätigte Zoom-Anrufe ohne Nachfrage aufnehmen, auch bei stummgeschaltetem Mikrofon. Die Aufnahme endet nach zwei bestätigten Prüfungen ohne Meetingfenster (etwa 6 Sekunden). Andere Apps lösen weder Aufnahmen noch Meeting-Hinweise aus. Bedienungshilfen-Zugriff erforderlich; bei unsicherer Erkennung läuft die Aufnahme bis zum manuellen Stopp weiter. Unabhängig von Benachrichtigungen; Aufnahmerichtlinien gelten weiterhin.",
         "meetingDetection": "Meeting-Erkennung",
         "meetingDetectionDescription": "Benachrichtigen, wenn ein Meeting erkannt wird, um die Aufnahme zu starten",
         "ignoredApps": "Ignorierte Apps",

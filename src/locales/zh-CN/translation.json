@@ -2152,6 +2152,8 @@
         "description": "设置 OpenWhispr 可以显示哪些通知",
         "disableAll": "禁用所有通知",
         "disableAllDescription": "静音除错误消息外的所有内容",
+        "zoomAutoRecording": "自动录制 Zoom 会议",
+        "zoomAutoRecordingDescription": "无需询问即可录制已确认的 Zoom 通话，静音时也会继续。连续两次确认会议窗口已关闭后停止（约6秒）。其他应用不会触发录音或会议提示。需要辅助功能权限；检测不确定时会继续录音，直到手动停止。独立于通知设置；录音策略仍然适用。",
         "meetingDetection": "会议检测",
         "meetingDetectionDescription": "检测到会议时通知您以便开始录音",
         "ignoredApps": "已忽略的应用",

@@ -2924,6 +2924,8 @@
         "description": "Control which notifications OpenWhispr can show",
         "disableAll": "Disable all notifications",
         "disableAllDescription": "Silence everything except error messages",
+        "zoomAutoRecording": "Automatically record Zoom meetings",
+        "zoomAutoRecordingDescription": "Record confirmed Zoom calls without asking, including when muted. Stop after two checks confirm the meeting window has closed (about 6 seconds). Other apps never trigger recording or meeting prompts in this mode. Requires Accessibility access; uncertain window detection keeps recording until you stop it. Independent of notification settings; recording policies still apply.",
         "meetingDetection": "Meeting detection",
         "meetingDetectionDescription": "Notify when a meeting is detected so you can start recording",
         "ignoredApps": "Ignored apps",
